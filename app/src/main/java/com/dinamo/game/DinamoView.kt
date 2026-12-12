@@ -10,9 +10,16 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import kotlin.math.min
 
+enum class ActiveMode {
+    PUZZLE,
+    ARCADE
+}
+
 class DinamoView(context: Context) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
 
-    val engine = GameEngine(context)
+    val puzzleEngine = PuzzleGameEngine(context)
+    val arcadeEngine = GameEngine(context)
+    var mode: ActiveMode = ActiveMode.PUZZLE
 
     @Volatile
     private var isRunning = false
@@ -36,13 +43,15 @@ class DinamoView(context: Context) : SurfaceView(context), SurfaceHolder.Callbac
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-        // Compute clean centered aspect-fit destination rectangle (10:9 aspect ratio)
-        val scaleX = width.toFloat() / engine.nativeWidth
-        val scaleY = height.toFloat() / engine.nativeHeight
+        val nativeW = if (mode == ActiveMode.PUZZLE) puzzleEngine.nativeWidth else arcadeEngine.nativeWidth
+        val nativeH = if (mode == ActiveMode.PUZZLE) puzzleEngine.nativeHeight else arcadeEngine.nativeHeight
+
+        val scaleX = width.toFloat() / nativeW
+        val scaleY = height.toFloat() / nativeH
         val scale = min(scaleX, scaleY)
 
-        val targetW = (engine.nativeWidth * scale).toInt()
-        val targetH = (engine.nativeHeight * scale).toInt()
+        val targetW = (nativeW * scale).toInt()
+        val targetH = (nativeH * scale).toInt()
 
         val left = (width - targetW) / 2
         val top = (height - targetH) / 2
@@ -67,12 +76,16 @@ class DinamoView(context: Context) : SurfaceView(context), SurfaceHolder.Callbac
             val dt = ((now - lastTime) / 1_000_000_000.0f).coerceIn(0.001f, 0.05f)
             lastTime = now
 
-            engine.update(dt)
-            engine.render()
+            if (mode == ActiveMode.PUZZLE) {
+                puzzleEngine.update(dt)
+                puzzleEngine.render()
+            } else {
+                arcadeEngine.update(dt)
+                arcadeEngine.render()
+            }
 
             drawFrame()
 
-            // 60 FPS target delay
             val elapsedMs = (System.nanoTime() - now) / 1_000_000
             val sleepMs = 16 - elapsedMs
             if (sleepMs > 0) {
@@ -90,11 +103,9 @@ class DinamoView(context: Context) : SurfaceView(context), SurfaceHolder.Callbac
         try {
             canvas = holder.lockCanvas()
             if (canvas != null) {
-                // Background pillarbox/letterbox in deep black
                 canvas.drawColor(Color.BLACK)
-
-                // Render 160x144 virtual Game Boy canvas scaled crisply
-                canvas.drawBitmap(engine.virtualBitmap, null, dstRect, renderPaint)
+                val bmp = if (mode == ActiveMode.PUZZLE) puzzleEngine.virtualBitmap else arcadeEngine.virtualBitmap
+                canvas.drawBitmap(bmp, null, dstRect, renderPaint)
             }
         } finally {
             if (canvas != null) {
@@ -104,32 +115,38 @@ class DinamoView(context: Context) : SurfaceView(context), SurfaceHolder.Callbac
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val virtualX = (event.x - dstRect.left) / dstRect.width() * engine.nativeWidth
-        val virtualY = (event.y - dstRect.top) / dstRect.height() * engine.nativeHeight
+        val nativeW = if (mode == ActiveMode.PUZZLE) puzzleEngine.nativeWidth else arcadeEngine.nativeWidth
+        val nativeH = if (mode == ActiveMode.PUZZLE) puzzleEngine.nativeHeight else arcadeEngine.nativeHeight
 
+        val virtualX = (event.x - dstRect.left) / dstRect.width() * nativeW
+        val virtualY = (event.y - dstRect.top) / dstRect.height() * nativeH
+
+        if (mode == ActiveMode.PUZZLE) {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                return puzzleEngine.handleTouch(virtualX, virtualY)
+            }
+            return true
+        }
+
+        // Arcade Touch Controls
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (engine.isGameOver) {
-                    engine.startNewGame()
+                if (arcadeEngine.isGameOver) {
+                    arcadeEngine.startNewGame()
                     return true
                 }
-
-                // Tap upper HUD area to switch palette
                 if (virtualY < 24f) {
-                    engine.cycleTheme()
+                    arcadeEngine.cycleTheme()
                     return true
                 }
-
-                engine.playerX = virtualX.coerceIn(10f, engine.nativeWidth - 10f)
-                engine.isFiring = true
+                arcadeEngine.playerX = virtualX.coerceIn(10f, arcadeEngine.nativeWidth - 10f)
+                arcadeEngine.isFiring = true
             }
-
             MotionEvent.ACTION_MOVE -> {
-                engine.playerX = virtualX.coerceIn(10f, engine.nativeWidth - 10f)
+                arcadeEngine.playerX = virtualX.coerceIn(10f, arcadeEngine.nativeWidth - 10f)
             }
-
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                engine.isFiring = false
+                arcadeEngine.isFiring = false
             }
         }
         return true

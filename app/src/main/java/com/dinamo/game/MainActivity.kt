@@ -47,60 +47,109 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> {
-                dinamoView.engine.moveLeft = true
-                return true
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D -> {
-                dinamoView.engine.moveRight = true
-                return true
-            }
-            KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER -> {
-                if (dinamoView.engine.isGameOver) {
-                    dinamoView.engine.startNewGame()
-                } else {
-                    dinamoView.engine.isFiring = true
+        // Toggle game mode via M key
+        if (keyCode == KeyEvent.KEYCODE_M) {
+            dinamoView.mode = if (dinamoView.mode == ActiveMode.PUZZLE) ActiveMode.ARCADE else ActiveMode.PUZZLE
+            return true
+        }
+
+        if (dinamoView.mode == ActiveMode.PUZZLE) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_R -> {
+                    dinamoView.puzzleEngine.reset()
+                    return true
                 }
-                return true
+                KeyEvent.KEYCODE_S -> {
+                    dinamoView.puzzleEngine.shuffle()
+                    return true
+                }
+                KeyEvent.KEYCODE_N, KeyEvent.KEYCODE_SPACE -> {
+                    dinamoView.puzzleEngine.nextLevel()
+                    return true
+                }
+                KeyEvent.KEYCODE_P -> {
+                    dinamoView.puzzleEngine.prevLevel()
+                    return true
+                }
+                KeyEvent.KEYCODE_T, KeyEvent.KEYCODE_BUTTON_X -> {
+                    dinamoView.puzzleEngine.cycleTheme()
+                    return true
+                }
+                KeyEvent.KEYCODE_1 -> {
+                    dinamoView.puzzleEngine.setTheme(GameTheme.DMG)
+                    return true
+                }
+                KeyEvent.KEYCODE_2 -> {
+                    dinamoView.puzzleEngine.setTheme(GameTheme.POCKET)
+                    return true
+                }
+                KeyEvent.KEYCODE_3 -> {
+                    dinamoView.puzzleEngine.setTheme(GameTheme.GBC)
+                    return true
+                }
+                KeyEvent.KEYCODE_4 -> {
+                    dinamoView.puzzleEngine.setTheme(GameTheme.ARCADE)
+                    return true
+                }
             }
-            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_T -> {
-                dinamoView.engine.cycleTheme()
-                return true
-            }
-            KeyEvent.KEYCODE_1 -> {
-                dinamoView.engine.setTheme(GameTheme.DMG)
-                return true
-            }
-            KeyEvent.KEYCODE_2 -> {
-                dinamoView.engine.setTheme(GameTheme.POCKET)
-                return true
-            }
-            KeyEvent.KEYCODE_3 -> {
-                dinamoView.engine.setTheme(GameTheme.GBC)
-                return true
-            }
-            KeyEvent.KEYCODE_4 -> {
-                dinamoView.engine.setTheme(GameTheme.ARCADE)
-                return true
+        } else {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> {
+                    dinamoView.arcadeEngine.moveLeft = true
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D -> {
+                    dinamoView.arcadeEngine.moveRight = true
+                    return true
+                }
+                KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER -> {
+                    if (dinamoView.arcadeEngine.isGameOver) {
+                        dinamoView.arcadeEngine.startNewGame()
+                    } else {
+                        dinamoView.arcadeEngine.isFiring = true
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_T -> {
+                    dinamoView.arcadeEngine.cycleTheme()
+                    return true
+                }
+                KeyEvent.KEYCODE_1 -> {
+                    dinamoView.arcadeEngine.setTheme(GameTheme.DMG)
+                    return true
+                }
+                KeyEvent.KEYCODE_2 -> {
+                    dinamoView.arcadeEngine.setTheme(GameTheme.POCKET)
+                    return true
+                }
+                KeyEvent.KEYCODE_3 -> {
+                    dinamoView.arcadeEngine.setTheme(GameTheme.GBC)
+                    return true
+                }
+                KeyEvent.KEYCODE_4 -> {
+                    dinamoView.arcadeEngine.setTheme(GameTheme.ARCADE)
+                    return true
+                }
             }
         }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> {
-                dinamoView.engine.moveLeft = false
-                return true
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D -> {
-                dinamoView.engine.moveRight = false
-                return true
-            }
-            KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER -> {
-                dinamoView.engine.isFiring = false
-                return true
+        if (dinamoView.mode == ActiveMode.ARCADE) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> {
+                    dinamoView.arcadeEngine.moveLeft = false
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D -> {
+                    dinamoView.arcadeEngine.moveRight = false
+                    return true
+                }
+                KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER -> {
+                    dinamoView.arcadeEngine.isFiring = false
+                    return true
+                }
             }
         }
         return super.onKeyUp(keyCode, event)

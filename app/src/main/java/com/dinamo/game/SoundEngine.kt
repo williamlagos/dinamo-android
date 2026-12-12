@@ -95,4 +95,18 @@ class SoundEngine {
     fun playPlayerDeath() {
         playTone(0.0, 0.0, 0.45, isNoise = true)
     }
+
+    fun playPipeRotate() {
+        playTone(580.0, 320.0, 0.045, isNoise = false)
+    }
+
+    fun playPipeConnect(step: Int = 1) {
+        val baseNotes = doubleArrayOf(440.0, 493.88, 554.37, 659.25, 739.99, 880.0)
+        val freq = baseNotes[step % baseNotes.size]
+        playTone(freq, freq, 0.09, isNoise = false)
+    }
+
+    fun playDinamoPower() {
+        playTone(440.0, 880.0, 0.35, isNoise = false)
+    }
 }
