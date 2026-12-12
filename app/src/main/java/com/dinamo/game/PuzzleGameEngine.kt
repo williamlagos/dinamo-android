@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibratorManager
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -26,7 +27,12 @@ class PuzzleGameEngine(private val context: Context) {
     private val textures = PuzzleTextures()
     private val sound = SoundEngine()
 
-    private val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
 
     var currentTheme = GameTheme.DMG
         private set
@@ -152,16 +158,21 @@ class PuzzleGameEngine(private val context: Context) {
     }
 
     private fun triggerHaptic(isClick: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val effect = if (isClick) {
-                VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+        val v = vibrator ?: return
+        if (!v.hasVibrator()) return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val effect = if (isClick) {
+                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+                } else {
+                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+                }
+                v.vibrate(effect)
             } else {
-                VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+                v.vibrate(VibrationEffect.createOneShot(if (isClick) 20L else 80L, VibrationEffect.DEFAULT_AMPLITUDE))
             }
-            vibrator?.vibrate(effect)
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator?.vibrate(if (isClick) 20L else 80L)
+        } catch (_: SecurityException) {
+            // Gracefully ignore if vibration permission is unavailable
         }
     }
 
